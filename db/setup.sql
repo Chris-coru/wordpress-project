@@ -1,0 +1,7 @@
+CREATE DATABASE IF NOT EXISTS wordpress;
+
+CREATE USER IF NOT EXISTS 'wpuser'@'%' IDENTIFIED BY 'module169';
+
+GRANT ALL PRIVILEGES ON wordpress.* TO 'wpuser'@'%';
+
+FLUSH PRIVILEGES;

@@ -1,0 +1,50 @@
+services:
+  db:
+    build: ./db
+    container_name: wordpress-db
+    restart: always
+    ports:
+      - "3306:3306"
+    volumes:
+      - db-data:/var/lib/mysql
+    command: >
+      bash -c "
+      service mariadb start;
+      sleep 10;
+      mysql < /setup.sql;
+      mysql -u ${MYSQL_USER} -p${MYSQL_PASSWORD} ${MYSQL_DATABASE} < /backup.sql;
+      tail -f /dev/null
+      "
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "${MYSQL_USER}", "-p${MYSQL_PASSWORD}"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  web:
+    build: ./wordpress
+    container_name: wordpress-web
+    restart: always
+    ports:
+      - "8080:80"
+    volumes:
+      - wp-data:/var/www/html
+    depends_on:
+      db:
+        condition: service_healthy
+    command: >
+      bash -c "
+      chown -R www-data:www-data /var/www/html &&
+      apachectl -D FOREGROUND
+      "
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  db-data:
+  wp-data:
+
+
